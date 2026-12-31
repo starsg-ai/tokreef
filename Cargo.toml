@@ -1,0 +1,73 @@
+[package]
+name = "tokreef"
+version = "1.0.0"
+edition = "2021"
+license = "Apache-2.0"
+description = "Self-hosted AI gateway for model access, team budgets and usage audits"
+homepage = "https://starsg.ai/"
+
+[dependencies]
+# Web framework
+axum = { version = "0.7", features = ["multipart", "macros"] }
+axum-extra = { version = "0.9", features = ["typed-header"] }
+tokio = { version = "1", features = ["full"] }
+tower = "0.4"
+tower-http = { version = "0.5", features = ["cors", "timeout", "compression-gzip", "trace"] }
+
+# Database
+sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "sqlite-bundled"] }
+# Enabling "migrate" on sqlx itself would lock the unused MySQL and PostgreSQL
+# drivers. Keep these two at the same version as sqlx.
+sqlx-core = { version = "=0.9.1", default-features = false, features = ["migrate"] }
+sqlx-sqlite = { version = "=0.9.1", default-features = false, features = ["migrate"] }
+
+# Serialization
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+regex-automata = { version = "0.4", default-features = false, features = ["meta", "syntax", "unicode", "perf"] }
+toml = "0.8"
+
+# HTTP client
+reqwest = { version = "0.12", default-features = false, features = ["json", "stream", "rustls-tls-native-roots"] }
+
+# Cache
+moka = { version = "0.12", features = ["future"] }
+
+# Auth
+sha2 = "0.10"
+ring = "0.17"
+md-5 = "0.10"
+argon2 = "0.5"
+jsonwebtoken = { version = "12.0", default-features = false, features = ["rust_crypto"] }
+rand = "0.8"
+hex = "0.4"
+
+# Observability
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["json", "env-filter"] }
+tracing-appender = "0.2"
+metrics = "0.22"
+metrics-exporter-prometheus = { version = "0.13", default-features = false }
+
+# Config
+config = "0.14"
+
+# Date/time
+jiff = { version = "1.1.1", features = ["tzdb-bundle-always"] }
+
+# Utils
+uuid = { version = "1", features = ["v4", "serde"] }
+tokio-stream = "0.1"
+csv = "1"
+rust-embed = "8"
+mime_guess = "2"
+futures-util = "0.3"
+anyhow = "1"
+thiserror = "1"
+async-trait = "0.1"
+bytes = "1"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp"] }
+
+[dev-dependencies]
+tokio-test = "0.4"
+tempfile = "3"

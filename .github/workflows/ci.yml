@@ -1,0 +1,71 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Check versions, license inventories and links
+        run: python3 scripts/check-release.py
+      - name: Build the console
+        working-directory: web
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run build
+      - name: Build and test the gateway
+        env:
+          CARGO_PROFILE_DEV_DEBUG: '0'
+        run: |
+          rustup toolchain install 1.97.0 --profile minimal
+          cargo +1.97.0 build --locked
+          cargo +1.97.0 test --locked -- --test-threads=4
+      - name: Test both languages in Chromium
+        working-directory: web
+        run: |
+          npx --no-install playwright install --with-deps chromium
+          npm run e2e
+
+  image:
+    needs: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build and smoke-test a local Linux image
+        run: |
+          docker compose config --quiet
+          docker compose build
+          bash scripts/smoke-image.sh
+      - name: Prepare a review artifact without publishing
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          image=$(docker compose config --images)
+          version=${image##*:}
+          mkdir artifacts
+          docker image save "$image" | gzip > "artifacts/tokreef-$version-linux-amd64.tar.gz"
+          cd artifacts
+          sha256sum *.tar.gz > SHA256SUMS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          name: linux-amd64-review
+          path: artifacts/
+          if-no-files-found: error
+          retention-days: 7

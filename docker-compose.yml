@@ -1,0 +1,38 @@
+services:
+  tokreef:
+    stop_grace_period: 60s
+    build: .
+    image: tokreef-local:1.0.0
+    user: "${TOKREEF_UID:-10001}:${TOKREEF_GID:-10001}"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=64m
+    ports:
+      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:8081:8081"
+    environment:
+      TOKREEF_PUBLIC_ORIGIN: "${TOKREEF_PUBLIC_ORIGIN:-}"
+      TOKREEF_MODEL_ORIGINS: "${TOKREEF_MODEL_ORIGINS:-}"
+      TOKREEF_SSO_ORIGINS: "${TOKREEF_SSO_ORIGINS:-}"
+      TOKREEF_PROXY_ORIGINS: "${TOKREEF_PROXY_ORIGINS:-}"
+      TOKREEF_TRUSTED_PROXY_IPS: "${TOKREEF_TRUSTED_PROXY_IPS:-}"
+      TOKREEF_METRICS_TOKEN_SHA256: "${TOKREEF_METRICS_TOKEN_SHA256:-}"
+      TOKREEF_KEY_DIR: /run/secrets/tokreef
+      TOKREEF_KEY_VERSION: "${TOKREEF_KEY_VERSION:-1}"
+      TOKREEF_SSO_CALLER_SHA256: "${TOKREEF_SSO_CALLER_SHA256:-}"
+    volumes:
+      - type: bind
+        source: ./master-keys
+        target: /run/secrets/tokreef
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./docker-data
+        target: /data
+        bind:
+          create_host_path: false
+    restart: unless-stopped

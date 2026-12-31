@@ -1,0 +1,2 @@
+# Released migrations are immutable and identified by a checksum of their text.
+migrations/**/*.sql text eol=lf
